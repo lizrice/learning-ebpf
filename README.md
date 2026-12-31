@@ -12,7 +12,7 @@ Buy your copy of the book from
 [Bookshop.org](https://bookshop.org/p/books/learning-ebpf-programming-the-linux-kernel-for-enhanced-observability-networking-and-security-liz-rice/19244244?ean=9781098135126)
 or
 [Amazon](https://www.amazon.com/Learning-eBPF-Programming-Observability-Networking/dp/1098135121),
-view it on the [O'Reilly platform](https://www.oreilly.com/library/view/learning-ebpf/9781098135119/), or download a copy from [Isovalent](https://isovalent.com/learning-ebpf). 
+or view it on the [O'Reilly platform](https://www.oreilly.com/library/view/learning-ebpf/9781098135119/).
 
 ## Running the example code
 
