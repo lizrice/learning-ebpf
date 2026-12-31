@@ -1,9 +1,9 @@
 TARGETS = hello hello-func
 
 all: $(TARGETS)
-.PHONY: all
+.PHONY: all $(TARGETS)
 
-$(TARGETS): %: %.bpf.o 
+$(TARGETS): %: %.bpf.o
 
 %.bpf.o: %.bpf.c
 	clang \
