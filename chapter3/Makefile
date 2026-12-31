@@ -1,9 +1,7 @@
 TARGETS = hello hello-func
 
-all: $(TARGETS)
+all: $(addsuffix .bpf.o,$(TARGETS))
 .PHONY: all
-
-$(TARGETS): %: %.bpf.o 
 
 %.bpf.o: %.bpf.c
 	clang \
