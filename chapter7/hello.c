@@ -6,6 +6,9 @@
 #include "hello.h"
 #include "hello.skel.h"
 
+// The kernel returns this error for unsupported features, but it's not in errno.h
+#define ENOTSUPP 524
+
 static int libbpf_print_fn(enum libbpf_print_level level, const char *format, va_list args)
 {
 	if (level >= LIBBPF_DEBUG)
@@ -64,11 +67,24 @@ int main()
 	}
 
 	// Attach the progams to the events
+	bpf_program__set_autoattach(skel->progs.fentry_execve, false);
 	err = hello_bpf__attach(skel);
 	if (err) {
 		fprintf(stderr, "Failed to attach BPF skeleton: %d\n", err);
 		hello_bpf__destroy(skel);
         return 1;
+	}
+
+	// Attach the fentry program separately, so that the others can still run if
+	// this kernel doesn't support it
+	skel->links.fentry_execve = bpf_program__attach(skel->progs.fentry_execve);
+	if (!skel->links.fentry_execve) {
+		if (errno != ENOTSUPP) {
+			fprintf(stderr, "Failed to attach fentry program: %d\n", errno);
+			hello_bpf__destroy(skel);
+			return 1;
+		}
+		printf("This kernel doesn't support fentry programs, continuing without it\n");
 	}
 
 	pb = perf_buffer__new(bpf_map__fd(skel->maps.output), 8, handle_event, lost_event, NULL, NULL);

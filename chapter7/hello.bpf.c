@@ -43,8 +43,6 @@ int BPF_KPROBE_SYSCALL(kprobe_sys_execve, const char *pathname)
 // The book attaches the next two programs to do_execve(), but the compiler often
 // inlines that function, leaving nothing to attach to. bprm_execve() is called
 // later in the same path.
-// TODO!! Work on ARM
-#ifndef __TARGET_ARCH_arm64
 SEC("kprobe/bprm_execve")
 int BPF_KPROBE(kprobe_do_execve, struct linux_binprm *bprm) {
    struct data_t data = {}; 
@@ -63,11 +61,9 @@ int BPF_KPROBE(kprobe_do_execve, struct linux_binprm *bprm) {
    bpf_perf_event_output(ctx, &output, BPF_F_CURRENT_CPU, &data, sizeof(data));
    return 0;   
 }
-#endif
 
-// This should really look at the kernel version, because fentry is supported on
-// ARM from Linux 6.0 onwards
-#ifndef __TARGET_ARCH_arm64
+// fentry is only supported on ARM from Linux 6.0 onwards. On older kernels this
+// loads but can't be attached, so hello.c handles attaching it separately
 SEC("fentry/bprm_execve")
 int BPF_PROG(fentry_execve, struct linux_binprm *bprm) {
    struct data_t data = {}; 
@@ -86,7 +82,6 @@ int BPF_PROG(fentry_execve, struct linux_binprm *bprm) {
    bpf_perf_event_output(ctx, &output, BPF_F_CURRENT_CPU, &data, sizeof(data));
    return 0;   
 }
-#endif
 
 // name: sys_enter_execve
 // ID: 622
