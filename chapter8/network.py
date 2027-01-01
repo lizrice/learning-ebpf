@@ -56,8 +56,8 @@ ipr.tc("add-filter", "bpf", idx, ":1", fd=fi.fd,
 try:
     # Read data from socket filter 
     while True:
-    packet_str = os.read(fd, 4096)
-    print("Userspace got data: %x", packet_str)
+        packet_str = os.read(fd, 4096)
+        print("Userspace got data: %x", packet_str)
 except KeyboardInterrupt:
     sys.exit(0)
 
