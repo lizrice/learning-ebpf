@@ -40,10 +40,13 @@ int BPF_KPROBE_SYSCALL(kprobe_sys_execve, const char *pathname)
    return 0;
 }
 
+// The book attaches the next two programs to do_execve(), but the compiler often
+// inlines that function, leaving nothing to attach to. bprm_execve() is called
+// later in the same path.
 // TODO!! Work on ARM
 #ifndef __TARGET_ARCH_arm64
-SEC("kprobe/do_execve")
-int BPF_KPROBE(kprobe_do_execve, struct filename *filename) {
+SEC("kprobe/bprm_execve")
+int BPF_KPROBE(kprobe_do_execve, struct linux_binprm *bprm) {
    struct data_t data = {}; 
 
    bpf_probe_read_kernel(data.message, sizeof(data.message), kprobe_msg); 
@@ -52,10 +55,10 @@ int BPF_KPROBE(kprobe_do_execve, struct filename *filename) {
    data.uid = bpf_get_current_uid_gid() & 0xFFFFFFFF;
 
    bpf_get_current_comm(data.command, sizeof(data.command));
-   const char *name = BPF_CORE_READ(filename, name);
+   const char *name = BPF_CORE_READ(bprm, filename);
    bpf_probe_read_kernel_str(data.path, sizeof(data.path), name);
 
-   bpf_printk("%s: filename->name: %s", kprobe_msg, name);
+   bpf_printk("%s: bprm->filename: %s", kprobe_msg, name);
    
    bpf_perf_event_output(ctx, &output, BPF_F_CURRENT_CPU, &data, sizeof(data));
    return 0;   
@@ -65,8 +68,8 @@ int BPF_KPROBE(kprobe_do_execve, struct filename *filename) {
 // This should really look at the kernel version, because fentry is supported on
 // ARM from Linux 6.0 onwards
 #ifndef __TARGET_ARCH_arm64
-SEC("fentry/do_execve")
-int BPF_PROG(fentry_execve, struct filename *filename) {
+SEC("fentry/bprm_execve")
+int BPF_PROG(fentry_execve, struct linux_binprm *bprm) {
    struct data_t data = {}; 
 
    bpf_probe_read_kernel(data.message, sizeof(data.message), fentry_msg); 
@@ -75,10 +78,10 @@ int BPF_PROG(fentry_execve, struct filename *filename) {
    data.uid = bpf_get_current_uid_gid() & 0xFFFFFFFF;
 
    bpf_get_current_comm(data.command, sizeof(data.command));
-   const char *name = BPF_CORE_READ(filename, name);
+   const char *name = BPF_CORE_READ(bprm, filename);
    bpf_probe_read_kernel_str(data.path, sizeof(data.path), name);
 
-   bpf_printk("%s: filename->name: %s", fentry_msg, name);
+   bpf_printk("%s: bprm->filename: %s", fentry_msg, name);
 
    bpf_perf_event_output(ctx, &output, BPF_F_CURRENT_CPU, &data, sizeof(data));
    return 0;   
